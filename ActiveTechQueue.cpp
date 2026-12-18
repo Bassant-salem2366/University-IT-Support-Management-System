@@ -1,95 +1,96 @@
 #include "ActiveTechQueue.h"
 #include "Locations.h"
 #include "ProblemConfig.h"
-
-using namespace std;
+#include <utility>
 
 ActiveTechQueue::ActiveTechQueue(int initialCap)
     : PriorityQueue<Technician>(initialCap) {}
 
-bool ActiveTechQueue::findByRID(int rid, Technician& foundTech) const {
+int ActiveTechQueue::indexByRID(int rid) const {
     for (int i = 0; i < count; i++) {
         if (heap[i].assRID == rid) {
-            foundTech = heap[i];
-            return true;
+            return i;
         }
     }
-    return false;
+    return -1;
+}
+
+bool ActiveTechQueue::findByRID(int rid, Technician& foundTech) const {
+    int idx = indexByRID(rid);
+    if (idx == -1) {
+        return false;
+    }
+    foundTech = heap[idx];
+    return true;
 }
 
 bool ActiveTechQueue::removeByRID(int rid, Technician& removedTech) {
-    int targetIndex = -1;
-    for (int i = 0; i < count; i++) {
-        if (heap[i].assRID == rid) {
-            targetIndex = i;
-            break;
-        }
-    }
-    if (targetIndex == -1) {
+    int idx = indexByRID(rid);
+    if (idx == -1) {
         return false;
     }
 
-    removedTech = heap[targetIndex];
-    heap[targetIndex] = heap[count - 1];
-    count--;
+    removedTech = heap[idx];
+    heap[idx] = heap[--count];
 
-    if (targetIndex < count) {
-        heapUp(targetIndex);
-        heapDown(targetIndex);
+    // The swapped tail element may need to move either up or down.
+    if (idx < count) {
+        heapUp(idx);
+        heapDown(idx);
     }
     return true;
 }
 
 bool ActiveTechQueue::hasDueCompletion(int currentTime) const {
-    return (!isEmpty() && heap[0].finTime <= currentTime);
+    return count > 0 && heap[0].finTime <= currentTime;
 }
 
 bool ActiveTechQueue::dequeueDue(int currentTime, Technician& finishedTech) {
-    if (!hasDueCompletion(currentTime)) {
-        return false;
-    }
-    return dequeue(finishedTech);
+    return hasDueCompletion(currentTime) && dequeue(finishedTech);
 }
 
 void ActiveTechQueue::print() const {
-    if (isEmpty()) {
-        cout << "  Active Technicians Heap: empty" << endl;
+    if (count == 0) {
+        std::cout << "  Active Technicians Heap: empty\n";
         return;
     }
-    cout << "  Active Technicians Heap (size = " << count << "):" << endl;
+    std::cout << "  Active Technicians Heap (size = " << count << "):\n";
     for (int i = 0; i < count; i++) {
-        cout << "    [" << i << "] " << heap[i].type << " " << heap[i].TechnID
-             << " | Assigned RID: " << heap[i].assRID
-             << " | Finish Time (FT): " << heap[i].finTime << endl;
+        std::cout << "    [" << i << "] " << heap[i].type << " " << heap[i].TechnID
+                  << " | Assigned RID: " << heap[i].assRID
+                  << " | Finish Time (FT): " << heap[i].finTime << '\n';
     }
 }
 
 void ActiveTechQueue::printWorkingState(const LocArr& locations, const ProblemConfigArr& problems) const {
-    if (isEmpty()) {
-        cout << "Working technicians: none" << endl;
+    if (count == 0) {
+        std::cout << "Working technicians: none\n";
         return;
     }
+
     Technician* snapshot = new Technician[count];
     for (int i = 0; i < count; i++) {
         snapshot[i] = heap[i];
     }
-    for (int i = 0; i < count - 1; i++) {
-        for (int j = i + 1; j < count; j++) {
-            if (snapshot[j].TechnID < snapshot[i].TechnID) {
-                swap(snapshot[i], snapshot[j]);
-            }
+    for (int i = 1; i < count; i++) {
+        Technician key = snapshot[i];
+        int j = i - 1;
+        while (j >= 0 && key.TechnID < snapshot[j].TechnID) {
+            snapshot[j + 1] = snapshot[j];
+            j--;
         }
+        snapshot[j + 1] = key;
     }
 
-    cout << "Working technicians:" << endl;
+    std::cout << "Working technicians:\n";
     for (int i = 0; i < count; i++) {
         const Technician& t = snapshot[i];
-        cout << "  " << t.type << " " << t.TechnID
-             << " -> " << (t.assReqType.empty() ? "REQ" : t.assReqType) << " " << t.assRID
-             << " | " << locations.getLocationCode(t.assLID)
-             << " | PC " << t.assPC << " (" << problems.getCategory(t.assPC) << ")"
-             << " | ST " << t.startTime
-             << " | FT " << t.finTime << endl;
+        std::cout << "  " << t.type << " " << t.TechnID
+                  << " -> " << (t.assReqType.empty() ? "REQ" : t.assReqType) << " " << t.assRID
+                  << " | " << locations.getLocationCode(t.assLID)
+                  << " | PC " << t.assPC << " (" << problems.getCategory(t.assPC) << ")"
+                  << " | ST " << t.startTime
+                  << " | FT " << t.finTime << '\n';
     }
     delete[] snapshot;
 }

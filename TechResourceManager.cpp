@@ -1,44 +1,71 @@
 #include "TechResourceManager.h"
 #include <iomanip>
-
-using namespace std;
+#include <utility>
 
 void TechResourceManager::copyTechnicians(const TechResourceManager& other) {
     stCount = other.stCount;
     gtCount = other.gtCount;
     totalTechs = other.totalTechs;
-    if (totalTechs > 0) {
-        technicians = new Technician[totalTechs + 1];
-        for (int i = 1; i <= totalTechs; i++) {
-            technicians[i] = other.technicians[i];
-        }
-    } else {
+    if (totalTechs == 0) {
         technicians = nullptr;
+        return;
+    }
+    technicians = new Technician[totalTechs + 1];
+    for (int i = 1; i <= totalTechs; i++) {
+        technicians[i] = other.technicians[i];
     }
 }
 
 void TechResourceManager::initTechnicians(int st, int gt) {
     delete[] technicians;
-    stCount = (st > 0) ? st : 0;
-    gtCount = (gt > 0) ? gt : 0;
+    stCount = st > 0 ? st : 0;
+    gtCount = gt > 0 ? gt : 0;
     totalTechs = stCount + gtCount;
-
     activeQueue.clear();
 
-    if (totalTechs > 0) {
-        technicians = new Technician[totalTechs + 1];
-        int id = 1;
-        for (int i = 0; i < stCount; i++) {
-            technicians[id] = Technician(id, "ST", -1, -1);
-            id++;
-        }
-        for (int i = 0; i < gtCount; i++) {
-            technicians[id] = Technician(id, "GT", -1, -1);
-            id++;
-        }
-    } else {
+    if (totalTechs == 0) {
         technicians = nullptr;
+        return;
     }
+
+    technicians = new Technician[totalTechs + 1];
+    for (int i = 1; i <= stCount; i++) {
+        technicians[i] = Technician(i, "ST", -1, -1);
+    }
+    for (int i = stCount + 1; i <= totalTechs; i++) {
+        technicians[i] = Technician(i, "GT", -1, -1);
+    }
+}
+
+int TechResourceManager::countAvailableInRange(int start, int end) const {
+    int freeCount = 0;
+    for (int i = start; i <= end; i++) {
+        if (!technicians[i].isBusy) {
+            freeCount++;
+        }
+    }
+    return freeCount;
+}
+
+int TechResourceManager::firstAvailableInRange(int start, int end) const {
+    for (int i = start; i <= end; i++) {
+        if (!technicians[i].isBusy) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void TechResourceManager::releaseTechnician(int techID, int busyDelta, Technician& outTech) {
+    if (techID < 1 || techID > totalTechs) {
+        return;
+    }
+    Technician& tech = technicians[techID];
+    if (busyDelta > 0) {
+        tech.busyT += busyDelta;
+    }
+    outTech.busyT = tech.busyT;
+    tech.clearAssignment();
 }
 
 TechResourceManager::TechResourceManager()
@@ -56,13 +83,17 @@ TechResourceManager::TechResourceManager(const TechResourceManager& other)
 }
 
 TechResourceManager& TechResourceManager::operator=(const TechResourceManager& other) {
-    if (this != &other) {
-        locations = other.locations;
-        problems = other.problems;
-        activeQueue = other.activeQueue;
-        delete[] technicians;
-        copyTechnicians(other);
+    if (this == &other) {
+        return *this;
     }
+    TechResourceManager tmp(other);
+    std::swap(locations, tmp.locations);
+    std::swap(problems, tmp.problems);
+    std::swap(activeQueue, tmp.activeQueue);
+    std::swap(technicians, tmp.technicians);
+    std::swap(stCount, tmp.stCount);
+    std::swap(gtCount, tmp.gtCount);
+    std::swap(totalTechs, tmp.totalTechs);
     return *this;
 }
 
@@ -70,14 +101,12 @@ TechResourceManager::~TechResourceManager() {
     delete[] technicians;
 }
 
-bool TechResourceManager::loadSystemSetup(istream& in) {
-    if (!locations.loadFromStream(in)) {
+bool TechResourceManager::loadSystemSetup(std::istream& in) {
+    if (!locations.loadFromStream(in) || !problems.loadFromStream(in)) {
         return false;
     }
-    if (!problems.loadFromStream(in)) {
-        return false;
-    }
-    int st = 0, gt = 0;
+    int st = 0;
+    int gt = 0;
     if (!(in >> st >> gt) || st < 0 || gt < 0) {
         return false;
     }
@@ -89,46 +118,24 @@ int TechResourceManager::getServiceDuration(int pc) const {
     return problems.getDuration(pc);
 }
 
-bool TechResourceManager::isValidCategoryForTicket(int pc, const string& reqType) const {
+bool TechResourceManager::isValidCategoryForTicket(int pc, const std::string& reqType) const {
     return problems.isCategoryValidForTicket(pc, reqType);
 }
 
 int TechResourceManager::countAvailableST() const {
-    int count = 0;
-    for (int i = 1; i <= stCount; i++) {
-        if (!technicians[i].isBusy) {
-            count++;
-        }
-    }
-    return count;
+    return countAvailableInRange(1, stCount);
 }
 
 int TechResourceManager::countAvailableGT() const {
-    int count = 0;
-    for (int i = stCount + 1; i <= totalTechs; i++) {
-        if (!technicians[i].isBusy) {
-            count++;
-        }
-    }
-    return count;
+    return countAvailableInRange(stCount + 1, totalTechs);
 }
 
 int TechResourceManager::getSmallestAvailableST() const {
-    for (int i = 1; i <= stCount; i++) {
-        if (!technicians[i].isBusy) {
-            return i;
-        }
-    }
-    return -1;
+    return firstAvailableInRange(1, stCount);
 }
 
 int TechResourceManager::getSmallestAvailableGT() const {
-    for (int i = stCount + 1; i <= totalTechs; i++) {
-        if (!technicians[i].isBusy) {
-            return i;
-        }
-    }
-    return -1;
+    return firstAvailableInRange(stCount + 1, totalTechs);
 }
 
 bool TechResourceManager::allTechniciansAvailable() const {
@@ -136,7 +143,7 @@ bool TechResourceManager::allTechniciansAvailable() const {
 }
 
 bool TechResourceManager::assignTicket(
-    const string& reqType,
+    const std::string& reqType,
     int rid,
     int lid,
     int pc,
@@ -157,6 +164,7 @@ bool TechResourceManager::assignTicket(
 
     int chosenID = -1;
     if (reqType == "UR") {
+        // Urgent tickets prefer GT first to keep ST free for hardware requests.
         chosenID = getSmallestAvailableGT();
         if (chosenID == -1) {
             chosenID = getSmallestAvailableST();
@@ -195,80 +203,28 @@ bool TechResourceManager::hasDueCompletion(int currentTime) const {
 }
 
 bool TechResourceManager::completeNextDue(int currentTime, Technician& completedTech) {
-    Technician popped;
-    if (!activeQueue.dequeueDue(currentTime, popped)) {
+    if (!activeQueue.dequeueDue(currentTime, completedTech)) {
         return false;
     }
-
-    completedTech = popped;
-
-    if (popped.TechnID >= 1 && popped.TechnID <= totalTechs) {
-        Technician& tech = technicians[popped.TechnID];
-        int busyInterval = popped.finTime - popped.startTime;
-        if (busyInterval > 0) {
-            tech.busyT += busyInterval;
-        }
-        completedTech.busyT = tech.busyT;
-
-        tech.assRID = -1;
-        tech.assLID = -1;
-        tech.assPC = -1;
-        tech.assReqType = "";
-        tech.assTime = -1;
-        tech.startTime = -1;
-        tech.finTime = -1;
-        tech.isBusy = false;
-    }
-
+    releaseTechnician(completedTech.TechnID, completedTech.finTime - completedTech.startTime, completedTech);
     return true;
 }
 
 bool TechResourceManager::cancelActiveNR(int rid, int currentTime, Technician& releasedTech) {
     Technician activeTech;
-    if (!activeQueue.findByRID(rid, activeTech)) {
+    if (!activeQueue.findByRID(rid, activeTech) || activeTech.assReqType != "NR") {
         return false;
     }
-
-    if (activeTech.assReqType != "NR") {
-        return false;
-    }
-
     if (!activeQueue.removeByRID(rid, releasedTech)) {
         return false;
     }
-
-    if (releasedTech.TechnID >= 1 && releasedTech.TechnID <= totalTechs) {
-        Technician& tech = technicians[releasedTech.TechnID];
-        int elapsed = currentTime - releasedTech.startTime;
-        if (elapsed > 0) {
-            tech.busyT += elapsed;
-        }
-        releasedTech.busyT = tech.busyT;
-
-        tech.assRID = -1;
-        tech.assLID = -1;
-        tech.assPC = -1;
-        tech.assReqType = "";
-        tech.assTime = -1;
-        tech.startTime = -1;
-        tech.finTime = -1;
-        tech.isBusy = false;
-    }
-
+    releaseTechnician(releasedTech.TechnID, currentTime - releasedTech.startTime, releasedTech);
     return true;
 }
 
-int TechResourceManager::getSTCount() const {
-    return stCount;
-}
-
-int TechResourceManager::getGTCount() const {
-    return gtCount;
-}
-
-int TechResourceManager::getTotalTechCount() const {
-    return totalTechs;
-}
+int TechResourceManager::getSTCount() const { return stCount; }
+int TechResourceManager::getGTCount() const { return gtCount; }
+int TechResourceManager::getTotalTechCount() const { return totalTechs; }
 
 int TechResourceManager::getTechBusyTime(int techID) const {
     if (technicians == nullptr || techID < 1 || techID > totalTechs) {
@@ -286,36 +242,38 @@ int TechResourceManager::getTotalBusyTime() const {
 }
 
 double TechResourceManager::getAverageBusyTime() const {
-    if (totalTechs == 0) {
-        return 0.0;
-    }
-    return static_cast<double>(getTotalBusyTime()) / static_cast<double>(totalTechs);
+    return totalTechs == 0 ? 0.0 : static_cast<double>(getTotalBusyTime()) / totalTechs;
 }
 
 double TechResourceManager::getAverageUtilization(int totalSimTime) const {
     if (totalTechs == 0 || totalSimTime <= 0) {
         return 0.0;
     }
-    return (100.0 * static_cast<double>(getTotalBusyTime())) /
-           (static_cast<double>(totalTechs) * static_cast<double>(totalSimTime));
+    return (100.0 * getTotalBusyTime()) / (static_cast<double>(totalTechs) * totalSimTime);
 }
 
-void TechResourceManager::printBusyStats(ostream& out, int totalSimTime) const {
-    out << fixed << setprecision(2);
-    out << "Locations: " << locations.getCount() << endl;
+void TechResourceManager::printBusyStats(std::ostream& out, int totalSimTime) const {
+    std::ios_base::fmtflags oldFlags = out.flags();
+    std::streamsize oldPrec = out.precision();
+
+    out << std::fixed << std::setprecision(2);
+    out << "Locations: " << locations.getCount() << '\n';
     out << "Technicians: " << totalTechs
-        << " [Specialist: " << stCount << ", General: " << gtCount << "]" << endl;
-    out << "Average busy time: " << getAverageBusyTime() << endl;
-    out << "Simulation time: " << totalSimTime << endl;
-    out << "Average utilisation: " << getAverageUtilization(totalSimTime) << "%" << endl;
+        << " [Specialist: " << stCount << ", General: " << gtCount << "]\n";
+    out << "Average busy time: " << getAverageBusyTime() << '\n';
+    out << "Simulation time: " << totalSimTime << '\n';
+    out << "Average utilisation: " << getAverageUtilization(totalSimTime) << "%\n";
     out << "Individual busy times:";
     for (int i = 1; i <= totalTechs; i++) {
         out << (i == 1 ? " " : "; ") << "technician " << i << " = " << technicians[i].busyT;
     }
-    out << ". Total = " << getTotalBusyTime() << " minutes." << endl;
+    out << ". Total = " << getTotalBusyTime() << " minutes.\n";
+
+    out.flags(oldFlags);
+    out.precision(oldPrec);
 }
 
-void TechResourceManager::recordLocationRequest(int lid, const string& reqType) {
+void TechResourceManager::recordLocationRequest(int lid, const std::string& reqType) {
     locations.recordRequest(lid, reqType);
 }
 
@@ -327,24 +285,16 @@ void TechResourceManager::recordLocationCancelled(int lid) {
     locations.recordCancelled(lid);
 }
 
-void TechResourceManager::printLocationStats(ostream& out) const {
+void TechResourceManager::printLocationStats(std::ostream& out) const {
     locations.printStats(out);
 }
 
-const LocArr& TechResourceManager::getLocations() const {
-    return locations;
-}
-
-const ProblemConfigArr& TechResourceManager::getProblemConfigs() const {
-    return problems;
-}
-
-const ActiveTechQueue& TechResourceManager::getActiveQueue() const {
-    return activeQueue;
-}
+const LocArr& TechResourceManager::getLocations() const { return locations; }
+const ProblemConfigArr& TechResourceManager::getProblemConfigs() const { return problems; }
+const ActiveTechQueue& TechResourceManager::getActiveQueue() const { return activeQueue; }
 
 void TechResourceManager::printInteractiveWorkingState() const {
-    cout << "Available technicians: ST=" << countAvailableST()
-         << " GT=" << countAvailableGT() << endl;
+    std::cout << "Available technicians: ST=" << countAvailableST()
+              << " GT=" << countAvailableGT() << '\n';
     activeQueue.printWorkingState(locations, problems);
 }

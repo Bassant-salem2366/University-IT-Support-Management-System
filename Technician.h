@@ -2,7 +2,6 @@
 #define TECHNICIAN_H
 
 #include <string>
-using namespace std;
 
 struct Technician {
     int TechnID;
@@ -13,11 +12,11 @@ struct Technician {
     int startTime;
     int assLID;
     int assPC;
-    string type;        
-    string assReqType;  
+    std::string type;
+    std::string assReqType;
     bool isBusy;
 
-    Technician(int tid = 0, string t = "GT", int rid = -1, int ft = -1)
+    Technician(int tid = 0, std::string t = "GT", int rid = -1, int ft = -1)
         : TechnID(tid),
           assRID(rid),
           finTime(ft),
@@ -26,9 +25,20 @@ struct Technician {
           startTime(-1),
           assLID(-1),
           assPC(-1),
-          type(t),
-          assReqType(""),
+          type(std::move(t)),
+          assReqType(),
           isBusy(rid != -1) {}
+
+    void clearAssignment() {
+        assRID = -1;
+        assLID = -1;
+        assPC = -1;
+        assReqType.clear();
+        assTime = -1;
+        startTime = -1;
+        finTime = -1;
+        isBusy = false;
+    }
 
     bool operator<(const Technician& other) const {
         if (finTime != other.finTime) {

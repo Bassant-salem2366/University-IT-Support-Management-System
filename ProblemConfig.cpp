@@ -1,32 +1,36 @@
 #include "ProblemConfig.h"
 
-using namespace std;
+void ProblemConfigArr::copyFrom(const ProblemConfigArr& other) {
+    capacity = other.capacity;
+    if (capacity == 0) {
+        arr = nullptr;
+        return;
+    }
+    arr = new ProblemConfig[capacity + 1];
+    for (int i = 1; i <= capacity; i++) {
+        arr[i] = other.arr[i];
+    }
+}
 
-ProblemConfigArr::ProblemConfigArr(int K) : arr(nullptr), capacity(K > 0 ? K : 0) {
+ProblemConfigArr::ProblemConfigArr(int K)
+    : arr(nullptr), capacity(K > 0 ? K : 0) {
     if (capacity > 0) {
         arr = new ProblemConfig[capacity + 1];
     }
 }
 
 ProblemConfigArr::ProblemConfigArr(const ProblemConfigArr& other)
-    : arr(nullptr), capacity(other.capacity) {
-    if (capacity > 0) {
-        arr = new ProblemConfig[capacity + 1];
-        for (int i = 1; i <= capacity; i++) {
-            arr[i] = other.arr[i];
-        }
-    }
+    : arr(nullptr), capacity(0) {
+    copyFrom(other);
 }
 
 ProblemConfigArr& ProblemConfigArr::operator=(const ProblemConfigArr& other) {
-    if (this != &other) {
-        delete[] arr;
-        capacity = other.capacity;
-        arr = (capacity > 0) ? new ProblemConfig[capacity + 1] : nullptr;
-        for (int i = 1; i <= capacity; i++) {
-            arr[i] = other.arr[i];
-        }
+    if (this == &other) {
+        return *this;
     }
+    ProblemConfigArr tmp(other);
+    std::swap(arr, tmp.arr);
+    std::swap(capacity, tmp.capacity);
     return *this;
 }
 
@@ -34,41 +38,35 @@ ProblemConfigArr::~ProblemConfigArr() {
     delete[] arr;
 }
 
-bool ProblemConfigArr::loadFromStream(istream& in) {
-    int K = 0;
-    if (!(in >> K) || K < 0) {
+bool ProblemConfigArr::loadFromStream(std::istream& in) {
+    int count = 0;
+    if (!(in >> count) || count < 0) {
         return false;
     }
 
-    delete[] arr;
-    capacity = K;
-    arr = (capacity > 0) ? new ProblemConfig[capacity + 1] : nullptr;
-
-    for (int i = 1; i <= capacity; i++) {
-        char cat;
-        int dur;
-        if (!(in >> cat >> dur)) {
+    ProblemConfig* next = count > 0 ? new ProblemConfig[count + 1] : nullptr;
+    for (int i = 1; i <= count; i++) {
+        char cat = 0;
+        int dur = 0;
+        if (!(in >> cat >> dur) || (cat != 'B' && cat != 'H') || dur <= 0) {
+            delete[] next;
             return false;
         }
-        if (!setProblem(i, cat, dur)) {
-            return false;
-        }
+        next[i] = ProblemConfig(i, cat, dur);
     }
+
+    delete[] arr;
+    arr = next;
+    capacity = count;
     return true;
 }
 
 bool ProblemConfigArr::isValidPC(int pc) const {
-    return (arr != nullptr && pc >= 1 && pc <= capacity);
+    return arr != nullptr && pc >= 1 && pc <= capacity;
 }
 
 bool ProblemConfigArr::setProblem(int pc, char category, int duration) {
-    if (!isValidPC(pc)) {
-        return false;
-    }
-    if (category != 'B' && category != 'H') {
-        return false;
-    }
-    if (duration <= 0) {
+    if (!isValidPC(pc) || (category != 'B' && category != 'H') || duration <= 0) {
         return false;
     }
     arr[pc] = ProblemConfig(pc, category, duration);
@@ -84,24 +82,18 @@ bool ProblemConfigArr::getProblem(int pc, ProblemConfig& outCfg) const {
 }
 
 char ProblemConfigArr::getCategory(int pc) const {
-    if (!isValidPC(pc)) {
-        return '?';
-    }
-    return arr[pc].category;
+    return isValidPC(pc) ? arr[pc].category : '?';
 }
 
 int ProblemConfigArr::getDuration(int pc) const {
-    if (!isValidPC(pc)) {
-        return -1;
-    }
-    return arr[pc].duration;
+    return isValidPC(pc) ? arr[pc].duration : -1;
 }
 
 int ProblemConfigArr::getCount() const {
     return capacity;
 }
 
-bool ProblemConfigArr::isCategoryValidForTicket(int pc, const string& reqType) const {
+bool ProblemConfigArr::isCategoryValidForTicket(int pc, const std::string& reqType) const {
     if (!isValidPC(pc)) {
         return false;
     }
@@ -116,9 +108,9 @@ bool ProblemConfigArr::isCategoryValidForTicket(int pc, const string& reqType) c
 }
 
 void ProblemConfigArr::print() const {
-    cout << "  Problem Configuration Indexed Array (K = " << capacity << "):" << endl;
+    std::cout << "  Problem Configuration Indexed Array (K = " << capacity << "):\n";
     for (int i = 1; i <= capacity; i++) {
-        cout << "    PC [" << arr[i].pc << "] -> Category: " << arr[i].category
-             << " | Duration: " << arr[i].duration << " min" << endl;
+        std::cout << "    PC [" << arr[i].pc << "] -> Category: " << arr[i].category
+                  << " | Duration: " << arr[i].duration << " min\n";
     }
 }

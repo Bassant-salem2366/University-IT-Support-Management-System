@@ -1,39 +1,42 @@
 #include "Locations.h"
-
-using namespace std;
+#include <utility>
 
 void LocArr::copyFrom(const LocArr& other) {
     capacity = other.capacity;
-    if (capacity > 0) {
-        arr = new Location[capacity + 1];
-        stats = new LocationStats[capacity + 1];
-        for (int i = 1; i <= capacity; i++) {
-            arr[i] = other.arr[i];
-            stats[i] = other.stats[i];
-        }
-    } else {
+    if (capacity == 0) {
         arr = nullptr;
         stats = nullptr;
+        return;
+    }
+    arr = new Location[capacity + 1];
+    stats = new LocationStats[capacity + 1];
+    for (int i = 1; i <= capacity; i++) {
+        arr[i] = other.arr[i];
+        stats[i] = other.stats[i];
     }
 }
 
-LocArr::LocArr(int L) : arr(nullptr), stats(nullptr), capacity(L > 0 ? L : 0) {
+LocArr::LocArr(int L)
+    : arr(nullptr), stats(nullptr), capacity(L > 0 ? L : 0) {
     if (capacity > 0) {
         arr = new Location[capacity + 1];
         stats = new LocationStats[capacity + 1];
     }
 }
 
-LocArr::LocArr(const LocArr& other) : arr(nullptr), stats(nullptr), capacity(0) {
+LocArr::LocArr(const LocArr& other)
+    : arr(nullptr), stats(nullptr), capacity(0) {
     copyFrom(other);
 }
 
 LocArr& LocArr::operator=(const LocArr& other) {
-    if (this != &other) {
-        delete[] arr;
-        delete[] stats;
-        copyFrom(other);
+    if (this == &other) {
+        return *this;
     }
+    LocArr tmp(other);
+    std::swap(arr, tmp.arr);
+    std::swap(stats, tmp.stats);
+    std::swap(capacity, tmp.capacity);
     return *this;
 }
 
@@ -42,38 +45,37 @@ LocArr::~LocArr() {
     delete[] stats;
 }
 
-bool LocArr::loadFromStream(istream& in) {
-    int L = 0;
-    if (!(in >> L) || L < 0) {
+bool LocArr::loadFromStream(std::istream& in) {
+    int count = 0;
+    if (!(in >> count) || count < 0) {
         return false;
+    }
+
+    Location* nextArr = count > 0 ? new Location[count + 1] : nullptr;
+    LocationStats* nextStats = count > 0 ? new LocationStats[count + 1] : nullptr;
+    for (int i = 1; i <= count; i++) {
+        std::string code;
+        if (!(in >> code) || code.empty()) {
+            delete[] nextArr;
+            delete[] nextStats;
+            return false;
+        }
+        nextArr[i] = Location(i, std::move(code));
     }
 
     delete[] arr;
     delete[] stats;
-    capacity = L;
-    if (capacity > 0) {
-        arr = new Location[capacity + 1];
-        stats = new LocationStats[capacity + 1];
-    } else {
-        arr = nullptr;
-        stats = nullptr;
-    }
-
-    for (int i = 1; i <= capacity; i++) {
-        string code;
-        if (!(in >> code)) {
-            return false;
-        }
-        setLocation(i, code);
-    }
+    arr = nextArr;
+    stats = nextStats;
+    capacity = count;
     return true;
 }
 
 bool LocArr::isValidID(int lid) const {
-    return (arr != nullptr && lid >= 1 && lid <= capacity);
+    return arr != nullptr && lid >= 1 && lid <= capacity;
 }
 
-bool LocArr::setLocation(int lid, const string& code) {
+bool LocArr::setLocation(int lid, const std::string& code) {
     if (!isValidID(lid) || code.empty()) {
         return false;
     }
@@ -89,18 +91,15 @@ bool LocArr::getLocation(int lid, Location& outLoc) const {
     return true;
 }
 
-string LocArr::getLocationCode(int lid) const {
-    if (!isValidID(lid)) {
-        return "INVALID_LID";
-    }
-    return arr[lid].code;
+std::string LocArr::getLocationCode(int lid) const {
+    return isValidID(lid) ? arr[lid].code : "INVALID_LID";
 }
 
 int LocArr::getCount() const {
     return capacity;
 }
 
-void LocArr::recordRequest(int lid, const string& reqType) {
+void LocArr::recordRequest(int lid, const std::string& reqType) {
     if (!isValidID(lid)) {
         return;
     }
@@ -115,24 +114,19 @@ void LocArr::recordRequest(int lid, const string& reqType) {
 }
 
 void LocArr::recordCompleted(int lid) {
-    if (!isValidID(lid)) {
-        return;
+    if (isValidID(lid)) {
+        stats[lid].completedCount++;
     }
-    stats[lid].completedCount++;
 }
 
 void LocArr::recordCancelled(int lid) {
-    if (!isValidID(lid)) {
-        return;
+    if (isValidID(lid)) {
+        stats[lid].cancelledCount++;
     }
-    stats[lid].cancelledCount++;
 }
 
 LocationStats LocArr::getStats(int lid) const {
-    if (!isValidID(lid)) {
-        return LocationStats();
-    }
-    return stats[lid];
+    return isValidID(lid) ? stats[lid] : LocationStats();
 }
 
 void LocArr::resetStats() {
@@ -145,14 +139,14 @@ void LocArr::resetStats() {
 }
 
 void LocArr::print() const {
-    cout << "  Locations Indexed Array (L = " << capacity << "):" << endl;
+    std::cout << "  Locations Indexed Array (L = " << capacity << "):\n";
     for (int i = 1; i <= capacity; i++) {
-        cout << "    Index [" << arr[i].lid << "] -> " << arr[i].code << endl;
+        std::cout << "    Index [" << arr[i].lid << "] -> " << arr[i].code << '\n';
     }
 }
 
-void LocArr::printStats(ostream& out) const {
-    out << "Location statistics:" << endl;
+void LocArr::printStats(std::ostream& out) const {
+    out << "Location statistics:\n";
     for (int i = 1; i <= capacity; i++) {
         const LocationStats& s = stats[i];
         out << "  " << arr[i].code << " (LID " << arr[i].lid << "): "
@@ -161,6 +155,6 @@ void LocArr::printStats(ostream& out) const {
             << ", SR: " << s.srCount
             << ", UR: " << s.urCount << "]"
             << " | Completed: " << s.completedCount
-            << " | Cancelled: " << s.cancelledCount << endl;
+            << " | Cancelled: " << s.cancelledCount << '\n';
     }
 }

@@ -14,13 +14,17 @@ private:
     ProblemConfigArr problems;
     ActiveTechQueue activeQueue;
 
-    Technician* technicians;  // 1-indexed array: 1..stCount are ST, stCount+1..totalTechs are GT
+    // 1-indexed: [1..stCount] are ST, [stCount+1..totalTechs] are GT.
+    Technician* technicians;
     int stCount;
     int gtCount;
     int totalTechs;
 
     void copyTechnicians(const TechResourceManager& other);
     void initTechnicians(int st, int gt);
+    int countAvailableInRange(int start, int end) const;
+    int firstAvailableInRange(int start, int end) const;
+    void releaseTechnician(int techID, int busyDelta, Technician& outTech);
 
 public:
     TechResourceManager();
@@ -28,10 +32,10 @@ public:
     TechResourceManager& operator=(const TechResourceManager& other);
     ~TechResourceManager();
 
-    bool loadSystemSetup(istream& in);
+    bool loadSystemSetup(std::istream& in);
 
     int getServiceDuration(int pc) const;
-    bool isValidCategoryForTicket(int pc, const string& reqType) const;
+    bool isValidCategoryForTicket(int pc, const std::string& reqType) const;
 
     int countAvailableST() const;
     int countAvailableGT() const;
@@ -40,7 +44,7 @@ public:
     bool allTechniciansAvailable() const;
 
     bool assignTicket(
-        const string& reqType,
+        const std::string& reqType,
         int rid,
         int lid,
         int pc,
@@ -63,12 +67,12 @@ public:
     int getTotalBusyTime() const;
     double getAverageBusyTime() const;
     double getAverageUtilization(int totalSimTime) const;
-    void printBusyStats(ostream& out, int totalSimTime) const;
+    void printBusyStats(std::ostream& out, int totalSimTime) const;
 
-    void recordLocationRequest(int lid, const string& reqType);
+    void recordLocationRequest(int lid, const std::string& reqType);
     void recordLocationCompleted(int lid);
     void recordLocationCancelled(int lid);
-    void printLocationStats(ostream& out) const;
+    void printLocationStats(std::ostream& out) const;
 
     const LocArr& getLocations() const;
     const ProblemConfigArr& getProblemConfigs() const;

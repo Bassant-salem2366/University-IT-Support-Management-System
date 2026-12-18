@@ -9,8 +9,11 @@ class LocArr;
 class ProblemConfigArr;
 
 class ActiveTechQueue : public PriorityQueue<Technician> {
+private:
+    int indexByRID(int rid) const;
+
 public:
-    ActiveTechQueue(int initialCap = 16);
+    explicit ActiveTechQueue(int initialCap = kDefaultCap);
 
     bool findByRID(int rid, Technician& foundTech) const;
     bool removeByRID(int rid, Technician& removedTech);
