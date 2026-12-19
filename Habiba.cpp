@@ -5,7 +5,6 @@
 #include "Simulation.h"
 #include "WaitingQueues.h"
 #include "TechResourceManager.h"
-
 using namespace std;
 
 
@@ -82,8 +81,9 @@ bool loadRequestsAndCancellations(
             return false;
         }
 
-        if (!state.resources.isValidCategoryForTicket(
-            t.PC, t.type))
+        bool validCategory = state.resources.isValidCategoryForTicket(t.PC, t.type);
+
+        if (validCategory == false)
         {
             delete[] tickets;
             return false;
@@ -394,82 +394,56 @@ bool generateOutput(
 
     if (completedCount > 0)
     {
-        avgWaiting =
-            static_cast<double>(totalWaiting) /
-            completedCount;
+        avgWaiting = static_cast<double>(totalWaiting) / completedCount;
 
-        avgResolution =
-            static_cast<double>(totalResolution) /
-            completedCount;
+        avgResolution = static_cast<double>(totalResolution) / completedCount;
     }
 
-    const TechResourceManager& resources =
-        state.resources;
-
-    int technicianCount =
-        resources.getTotalTechCount();
+    const TechResourceManager& resources = state.resources;
+    int technicianCount = resources.getTotalTechCount();
 
     output << "Requests: " << state.requestCount
-           << " [NR: " << totalNR
-           << ", SR: " << totalSR
+           << " [NR: " << totalNR << ", SR: " << totalSR
            << ", UR: " << totalUR << "]\n";
 
     output << "Completed: " << completedCount
-           << " [NR: " << completedNR
-           << ", SR: " << completedSR
+           << " [NR: " << completedNR << ", SR: " << completedSR
            << ", UR: " << completedUR << "]\n";
 
-    output << "Cancelled: "
-           << cancelledCount << "\n";
-
-    output << "Locations: "
-           << resources.getLocations().getCount()
-           << "\n";
+    output << "Cancelled: " << cancelledCount << endl;
+    output << "Locations: " << resources.getLocations().getCount() << endl;
 
     output << "Technicians: " << technicianCount
            << " [Specialist: " << resources.getSTCount()
-           << ", General: " << resources.getGTCount()
-           << "]\n";
+           << ", General: " << resources.getGTCount() << "]\n";
 
     output << fixed << setprecision(2);
 
-    output << "Average waiting time: "
-           << avgWaiting << "\n";
-
-    output << "Average resolution time: "
-           << avgResolution << "\n";
-
-    output << "Average busy time: "
-           << resources.getAverageBusyTime() << "\n";
-
-    output << "Simulation time: "
-           << state.currentMinute << "\n";
-
-    output << "Average utilisation: "
-           << resources.getAverageUtilization(
-               state.currentMinute)
-           << "%\n";
+    output << "Average waiting time: " << avgWaiting << endl;
+    output << "Average resolution time: " << avgResolution << endl;
+    output << "Average busy time: " << resources.getAverageBusyTime() << endl;
+    output << "Simulation time: " << state.currentMinute << endl;
+    output << "Average utilisation: " << resources.getAverageUtilization(state.currentMinute) << "%" << endl;
 
     output << "Individual busy times: ";
 
-    for (int i = 0; i < technicianCount; i++)
+    for (int i = 1; i <= technicianCount; i++)
     {
-        if (i != 0)
+        if (i > 1)
             output << "; ";
 
-        output << "technician " << i + 1
-               << " = "
-               << resources.getTechBusyTime(i + 1);
+        output << "technician " << i << " = " << resources.getTechBusyTime(i);
     }
 
     if (technicianCount == 0)
         output << "none";
 
-    output << ". Total = "
-           << resources.getTotalBusyTime()
-           << " minutes.\n";
+    output << ". Total = " << resources.getTotalBusyTime() << " minutes." << endl;
 
     resources.printLocationStats(output);
 
-    return static_cast<bool>(output);
+    if (output.fail())
+        return false;
+
+    return true;
 }
