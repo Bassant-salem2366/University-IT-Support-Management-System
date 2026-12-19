@@ -3,7 +3,7 @@
 #include "Models.h"
 #include "FIFOQueues.h"
 #include "Simulation.h"
-#include "PriorityQueues.h"
+#include "WaitingQueues.h"
 #include "TechResourceManager.h"
 
 using namespace std;
@@ -180,7 +180,7 @@ void processArrivals(SimulationState& state)
             state.waitingSR.enqueue(ticket);
 
         else
-            state.waitingUR.enqueue(ticket);
+            state.waitingUR.Enqueue(ticket);
     }
 }
 
