@@ -1,0 +1,20 @@
+FT RID QT WT ST AT TID LID
+4 2 1 0 1 1 2 2
+6 1 1 0 1 1 1 1
+7 4 4 0 4 4 2 1
+10 5 5 2 7 7 2 2
+Requests: 5 [NR: 3, SR: 1, UR: 1]
+Completed: 4 [NR: 2, SR: 1, UR: 1]
+Cancelled: 1
+Locations: 3
+Technicians: 2 [Specialist: 1, General: 1]
+Average waiting time: 0.50
+Average resolution time: 4.00
+Average busy time: 7.00
+Simulation time: 10
+Average utilisation: 70.00%
+Individual busy times: technician 1 = 5; technician 2 = 9. Total = 14 minutes.
+Location statistics:
+  CSAI (LID 1): Requests: 2 [NR: 1, SR: 1, UR: 0] | Completed: 2 | Cancelled: 0
+  LAB1 (LID 2): Requests: 2 [NR: 1, SR: 0, UR: 1] | Completed: 2 | Cancelled: 0
+  ADMIN (LID 3): Requests: 1 [NR: 1, SR: 0, UR: 0] | Completed: 0 | Cancelled: 1
