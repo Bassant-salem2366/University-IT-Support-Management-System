@@ -1,4 +1,6 @@
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <limits>
 #include <string>
 #include "Scheduler.h"
@@ -27,6 +29,32 @@ int main() {
         return 1;
     }
     bool interactiveMode=(mode==1);
-    scheduler.runSimulation(interactiveMode,cout);
+
+    if (!interactiveMode)
+        cout << "Silent Mode, Simulation Starts..." << endl;
+
+    ostringstream report;
+
+    if (!scheduler.runSimulation(interactiveMode, report)) {
+        cerr << "Simulation failed." << endl;
+        return 1;
+    }
+
+    ofstream output("output.txt");
+
+    if (!output.is_open()) {
+        cerr << "Error: could not create output.txt." << endl;
+        return 1;
+    }
+
+    output << report.str();
+    output.close();
+
+    if (!output) {
+        cerr << "Error: could not write output.txt." << endl;
+        return 1;
+    }
+
+    cout << "Simulation ends, Output file created." << endl;
     return 0;
 }

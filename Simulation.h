@@ -49,7 +49,7 @@ void displayState(
 
 bool isFinished(const SimulationState& state);
 
-void runSimulation(
+bool runSimulation(
     SimulationState& state,
     SimulationMode mode,
     std::istream& consoleInput,

@@ -15,3 +15,19 @@ Users submit support tickets for IT issues including software installation and c
 ## Tech Stack
 - **Language:** C++
 - **Design:** Object-Oriented Programming (OOP) & Data Structures
+
+## Build and Run
+
+    g++ -std=c++17 -Wall -Wextra -Wpedantic *.cpp -o it_support
+    ./it_support
+
+Choose an input file and simulation mode:
+- 1: Interactive Mode
+- 2: Silent Mode
+
+Both modes generate identical results in output.txt.
+
+## Run Technician Management Tests
+
+    g++ -std=c++17 -Wall -Wextra -Wpedantic -I. tests/test_phase2.cpp TechResourceManager.cpp ActiveTechQueue.cpp Locations.cpp ProblemConfig.cpp -o phase2_tests
+    ./phase2_tests

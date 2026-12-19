@@ -3,26 +3,8 @@
 #include <iostream>
 #include <string>
 #include "Technician.h"
+#include "Models.h"
 
-class Ticket {
-private:
-    int id;
-    int priority;
-    int qt;
-    int lid;
-    int pc;
-    std::string type;
-public:
-    Ticket(int i=0, int p=0, int q=0, int locationId=-1, int problemCode=-1, const std::string& reqType="UR")
-        : id(i),priority(p),qt(q),lid(locationId),pc(problemCode),type(reqType) {
-    }
-    int getID() const {return id; }
-    int getPriority() const {return priority; }
-    int getQT() const {return qt; }
-    int getLID() const {return lid; }
-    int getPC() const {return pc; }
-    const std::string& getType() const {return type; }
-};
 template <class T>
 class LinkedPriorityQueue {
 protected:
@@ -203,7 +185,7 @@ public:
     WaitingURQueue() : LinkedPriorityQueue<Ticket>(true) {}
     void Enqueue(Ticket* t) {
         if (t==nullptr) return;
-        LinkedPriorityQueue<Ticket>::Enqueue(t,t->getPriority(),t->getQT(),t->getID());
+        LinkedPriorityQueue<Ticket>::Enqueue(t,t->getPriority(),t->QT,t->getID());
     }
 };
 class WaitingFIFOQueue : public LinkedPriorityQueue<Ticket> {
@@ -215,7 +197,7 @@ public:
     WaitingFIFOQueue() : LinkedPriorityQueue<Ticket>(false) {}
     void Enqueue(Ticket* t) {
         if (t==nullptr) return;
-        LinkedPriorityQueue<Ticket>::Enqueue(t,t->getQT(),t->getID(),0);
+        LinkedPriorityQueue<Ticket>::Enqueue(t,t->QT,t->getID(),0);
     }
 };
 class FreeSTQueue : public LinkedPriorityQueue<Technician> {
